@@ -1,8 +1,8 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from app.services.transcriber import ModelName
+from app.services.whisper import ModelName
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_name: str = "transcribe-mediaserver"
     environment: str = "development"
@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     huggingface_dir: str = "cache/huggingface"
 
     default_model: ModelName = ModelName.LARGE_V3
+    
+    idle_timeout: int = 30
 
 
 settings = Settings()

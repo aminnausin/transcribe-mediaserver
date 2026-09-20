@@ -8,6 +8,8 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 
 from app.api.routes import router
+from app.config import settings
+from app.services.whisper import get_model
 
 load_dotenv()
 
@@ -18,6 +20,7 @@ last_activity = time.monotonic()
 async def lifespan(app: FastAPI):
     asyncio.create_task(idle_shutdown())
     # Load faster_whisper models
+    get_model(settings.default_model)
     yield
     # Unload faster_whisper models
 
@@ -35,11 +38,11 @@ async def track_activity(request, call_next):
 async def idle_shutdown():
     while True:
         await asyncio.sleep(5)
-
-        if time.monotonic() - last_activity >= IDLE_TIMEOUT:
+        timeSinceLastActivity = time.monotonic() - last_activity
+        if timeSinceLastActivity >= IDLE_TIMEOUT:
             print(f"No activity for {IDLE_TIMEOUT}s, shutting down...")
             os._exit(0)
         else:
-            print(f"Server is active {last_activity}")
+            print(f"Server is active, last activity {timeSinceLastActivity:.2f}s ago")
             
 app.include_router(router)
