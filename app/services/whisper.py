@@ -1,10 +1,21 @@
-import threading
+import os
 import gc
+import threading
 
 from faster_whisper import WhisperModel
+from pathlib import Path
 from enum import Enum
 
 from app.services.logger import logger
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+CUDA_DIR = BASE_DIR / "cuda"
+
+if not CUDA_DIR.is_dir():
+    raise RuntimeError(f"CUDA directory not found: {CUDA_DIR}")
+
+# os.add_dll_directory(str(CUDA_DIR))
+os.environ["PATH"] = str(CUDA_DIR) + os.pathsep + os.environ.get("PATH", "")
 
 class ModelName(str, Enum):
     TINY = "tiny"

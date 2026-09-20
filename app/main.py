@@ -9,20 +9,20 @@ from dotenv import load_dotenv
 
 from app.api.routes import router
 from app.config import settings
-from app.services.whisper import get_model
+from app.services.whisper import get_model, unload_models
+from app.services.logger import logger
+from app.services.transcriber import router as transcriber_router
 
 load_dotenv()
 
-IDLE_TIMEOUT = int(os.getenv("IDLE_TIMEOUT", "5"))
 last_activity = time.monotonic()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     asyncio.create_task(idle_shutdown())
-    # Load faster_whisper models
     get_model(settings.default_model)
     yield
-    # Unload faster_whisper models
+    unload_models()
 
 app = FastAPI(lifespan=lifespan)
 
@@ -31,7 +31,7 @@ async def track_activity(request, call_next):
     global last_activity
 
     last_activity = time.monotonic()
-    print('actvity', last_activity)
+    logger.info( "Activity at %s", last_activity)
     return await call_next(request)
 
 
@@ -39,10 +39,11 @@ async def idle_shutdown():
     while True:
         await asyncio.sleep(5)
         timeSinceLastActivity = time.monotonic() - last_activity
-        if timeSinceLastActivity >= IDLE_TIMEOUT:
-            print(f"No activity for {IDLE_TIMEOUT}s, shutting down...")
+        if timeSinceLastActivity >= settings.idle_timeout:
+            logger.info( "No activity for %s seconds, shutting down...", settings.idle_timeout)
             os._exit(0)
         else:
-            print(f"Server is active, last activity {timeSinceLastActivity:.2f}s ago")
+            logger.info( "Server is active, last activity %.2f seconds ago", timeSinceLastActivity)
             
 app.include_router(router)
+app.include_router(transcriber_router)

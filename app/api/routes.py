@@ -9,7 +9,7 @@ router = APIRouter()
 
 @router.get("/")
 def index():
-    return FileResponse(BASE_DIR / "dist" / "index.html")
+    return FileResponse(BASE_DIR / "public" / "index.html")
 
 @router.get("/health")
 async def health():
