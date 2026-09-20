@@ -1,0 +1,10 @@
+{
+  "scripts": {
+    "dev": "uv run fastapi dev",
+    "start": "uv run fastapi run",
+    "export": "uv export --format requirements-txt --no-dev --no-emit-project --output-file requirements.txt",
+    "docker:build": "powershell -File docker-build.ps1 -Tag test",
+    "docker:build-linux": "docker build . -t aminnausin/transcribe:test --build-arg GIT_COMMIT=$(git rev-parse --short HEAD) --build-arg GIT_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo unknown)",
+    "docker:run": "docker run --rm -p 8000:80 aminnausin/transcribe:test"
+  }
+}
