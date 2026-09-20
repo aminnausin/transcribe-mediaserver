@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Whisper Transcription</title>
+        <script type="module" src="https://cdn.jsdelivr.net/npm/@videojs/html/cdn/video.js"></script>
+
+        <style>
+            :root {
+                --bg: #14171c;
+                --panel: #1b1f26;
+                --line: #2a2f38;
+                --text: #e7e9ec;
+                --muted: #8b93a1;
+                --accent: #db27b4;
+                --error: #ff6b6b;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: -apple-system, "Segoe UI", sans-serif;
+                background: var(--bg);
+                color: var(--text);
+                max-width: 640px;
+                margin: 0 auto;
+                padding: 48px 20px 80px;
+                line-height: 1.5;
+            }
+
+            h1 {
+                font-size: 20px;
+                font-weight: 600;
+                margin: 0 0 4px;
+            }
+
+            .subtitle {
+                color: var(--muted);
+                font-size: 14px;
+                margin: 0 0 32px;
+            }
+
+            form {
+                background: var(--panel);
+                border: 1px solid var(--line);
+                border-radius: 10px;
+                padding: 20px;
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            label {
+                font-size: 13px;
+                color: var(--muted);
+                display: block;
+                margin-bottom: 6px;
+            }
+
+            input[type="file"] {
+                width: 100%;
+                color: var(--text);
+                font-size: 14px;
+            }
+
+            select {
+                width: 100%;
+                background: var(--bg);
+                color: var(--text);
+                border: 1px solid var(--line);
+                border-radius: 6px;
+                padding: 8px 10px;
+                font-size: 14px;
+            }
+
+            .row {
+                display: flex;
+                gap: 16px;
+                align-items: flex-end;
+            }
+
+            .row > div {
+                flex: 1;
+            }
+
+            button {
+                background: var(--accent);
+                color: #0a1512;
+                border: none;
+                border-radius: 6px;
+                padding: 10px 18px;
+                font-size: 14px;
+                font-weight: 600;
+                cursor: pointer;
+                white-space: nowrap;
+            }
+
+            button:disabled {
+                background: var(--line);
+                color: var(--muted);
+                cursor: default;
+            }
+
+            #status {
+                margin-top: 16px;
+                font-size: 14px;
+                color: var(--muted);
+                min-height: 20px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            #status.error {
+                color: var(--error);
+            }
+
+            .spinner {
+                width: 14px;
+                height: 14px;
+                border: 2px solid var(--line);
+                border-top-color: var(--accent);
+                border-radius: 50%;
+                animation: spin 0.7s linear infinite;
+                flex-shrink: 0;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            #result {
+                margin-top: 32px;
+            }
+
+            /* v10 skins render in shadow DOM, so styling only reaches them
+               through their documented --media-* custom properties (set on
+               video-skin below) — not through internal class selectors. */
+            video-player {
+                display: block;
+            }
+
+            video-skin {
+                width: 100%;
+                height: 46vh;
+                border-radius: 8px;
+                overflow: hidden;
+                --media-accent-color: var(--accent);
+                --media-accent-text-color: #0a1512;
+                --media-border-radius: 8px;
+                --media-font-family: -apple-system, "Segoe UI", sans-serif;
+            }
+
+            .links {
+                margin-top: 12px;
+                font-size: 14px;
+            }
+
+            .links a {
+                color: var(--accent);
+                text-decoration: none;
+            }
+
+            .links a:hover {
+                text-decoration: underline;
+            }
+
+            #metrics {
+                margin-top: 24px;
+                border-top: 1px solid var(--line);
+                padding-top: 16px;
+            }
+
+            #metrics h3 {
+                font-size: 12px;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                color: var(--muted);
+                font-weight: 600;
+                margin: 0 0 12px;
+            }
+
+            #raw {
+                margin-top: 24px;
+                border-top: 1px solid var(--line);
+                padding-top: 16px;
+                font-family: monospace;
+                white-space: pre-wrap;
+            }
+
+            dl {
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 6px 16px;
+                margin: 0;
+                font-family: "SF Mono", "Cascadia Code", Consolas, monospace;
+                font-size: 13px;
+            }
+
+            dt {
+                color: var(--muted);
+            }
+
+            dd {
+                margin: 0;
+                text-align: right;
+            }
+
+            [hidden] {
+                display: none !important;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Whisper Transcription</h1>
+        <p class="subtitle">Upload a video, get subtitles back.</p>
+
+        <form id="upload-form">
+            <div>
+                <label for="video-file">Video file</label>
+                <input type="file" id="video-file" accept="video/*" required />
+            </div>
+
+            <div class="row">
+                <div>
+                    <label for="model">Model</label>
+                    <select id="model">
+                        <option value="tiny">Tiny</option>
+                        <option value="base">Base</option>
+                        <option value="small" selected>Small</option>
+                        <option value="medium">Medium</option>
+                        <option value="large-v1">Large v1</option>
+                        <option value="large-v2">Large v2</option>
+                        <option value="large-v3">Large v3</option>
+                        <option value="turbo">Turbo</option>
+                    </select>
+                </div>
+                <button type="submit" id="submit-button">Transcribe</button>
+            </div>
+        </form>
+
+        <p id="status" hidden></p>
+
+        <div id="result" hidden>
+            <video-player>
+                <video-skin>
+                    <video id="video" playsinline>Your browser does not support video playback.</video>
+                </video-skin>
+            </video-player>
+
+            <p class="links">
+                <a id="subtitle-download" download>Download subtitles (.vtt)</a>
+            </p>
+
+            <div id="metrics" hidden>
+                <h3>Metrics</h3>
+                <dl>
+                    <dt>Language</dt>
+                    <dd id="language"></dd>
+
+                    <dt>Language confidence</dt>
+                    <dd id="language-probability"></dd>
+
+                    <dt>Segments</dt>
+                    <dd id="segment-count"></dd>
+
+                    <dt>Upload time</dt>
+                    <dd id="save-time"></dd>
+
+                    <dt>Model load</dt>
+                    <dd id="model-load-time"></dd>
+
+                    <dt>Transcription time</dt>
+                    <dd id="transcription-time"></dd>
+
+                    <dt>VTT generation</dt>
+                    <dd id="vtt-time"></dd>
+
+                    <dt>Total time</dt>
+                    <dd id="total-time"></dd>
+                </dl>
+            </div>
+
+            <pre id="raw"></pre>
+        </div>
+
+        <script>
+            const form = document.getElementById("upload-form");
+            const fileInput = document.getElementById("video-file");
+            const modelInput = document.getElementById("model");
+            const submitButton = document.getElementById("submit-button");
+            const status = document.getElementById("status");
+            const result = document.getElementById("result");
+            const video = document.getElementById("video");
+            const subtitleDownload = document.getElementById("subtitle-download");
+            const metrics = document.getElementById("metrics");
+            const raw = document.getElementById("raw");
+
+            // <video-player>/<video-skin> wrap this plain <video> element —
+            // v10 discovers native <video>/<audio> elements automatically,
+            // so we still just set .src and add <track> children on it
+            // directly. The default /video preset's skin already ships
+            // playback-rate, picture-in-picture, fullscreen, and a captions
+            // button that toggles any <track kind="subtitles"> it finds, so
+            // there's nothing to configure on the JS side for those.
+
+            const setStatus = (message, { error = false, spinning = false } = {}) => {
+                status.hidden = !message;
+                status.classList.toggle("error", error);
+                status.innerHTML = "";
+
+                if (spinning) {
+                    const spinner = document.createElement("span");
+                    spinner.className = "spinner";
+                    status.appendChild(spinner);
+                }
+
+                status.appendChild(document.createTextNode(message));
+            };
+
+            const extractErrorMessage = async (response) => {
+                try {
+                    const body = await response.json();
+                    return body.detail || response.statusText;
+                } catch {
+                    return response.statusText || "Request failed";
+                }
+            };
+
+            form.addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                const file = fileInput.files[0];
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append("file", file);
+
+                const model = modelInput.value;
+
+                submitButton.disabled = true;
+                result.hidden = true;
+                metrics.hidden = true;
+                raw.hidden = true;
+                video.pause();
+                setStatus("Transcribing\u2026 this can take a while for larger models.", { spinning: true });
+
+                try {
+                    const response = await fetch(`/transcribe?model=${encodeURIComponent(model)}`, {
+                        method: "POST",
+                        body: formData,
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(await extractErrorMessage(response));
+                    }
+
+                    const data = await response.json();
+
+                    video.replaceChildren();
+                    video.src = data.video_url;
+
+                    const track = document.createElement("track");
+                    track.kind = "subtitles";
+                    track.label = "Generated transcript";
+                    track.srclang = data.language || "und";
+                    track.src = data.subtitle_url;
+                    track.default = true;
+                    video.appendChild(track);
+
+                    subtitleDownload.href = data.subtitle_url;
+
+                    loadMetrics(data);
+
+                    raw.textContent = data.vtt;
+
+                    result.hidden = false;
+                    metrics.hidden = false;
+                    raw.hidden = false;
+                    setStatus(`Done \u2014 detected language: ${data.language} (${(data.language_probability * 100).toFixed(0)}%)`);
+
+                    video.load();
+                    try {
+                        await video.play();
+                    } catch {
+                        setStatus(status.textContent + " Press play to start the video.");
+                    }
+                } catch (error) {
+                    console.error(error);
+                    setStatus(`Error: ${error.message}`, { error: true });
+                } finally {
+                    submitButton.disabled = false;
+                }
+            });
+
+            const loadMetrics = (data) => {
+                const m = data.metrics;
+
+                document.getElementById("language").textContent = data.language;
+                document.getElementById("language-probability").textContent = `${(data.language_probability * 100).toFixed(1)}%`;
+                document.getElementById("segment-count").textContent = m.segment_count ?? data.segment_count;
+                document.getElementById("save-time").textContent = `${m.save_time_seconds}s`;
+                document.getElementById("model-load-time").textContent = m.model_loaded ? `${m.model_load_time_seconds}s (loaded)` : "cached";
+                document.getElementById("transcription-time").textContent = `${m.transcription_time_seconds}s`;
+                document.getElementById("vtt-time").textContent = `${m.vtt_generation_time_seconds}s`;
+                document.getElementById("total-time").textContent = `${m.total_time_seconds}s`;
+            };
+        </script>
+    </body>
+</html>
