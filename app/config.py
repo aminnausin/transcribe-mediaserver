@@ -7,8 +7,10 @@ class Settings(BaseSettings):
     app_name: str = "transcribe-mediaserver"
     environment: str = "development"
 
-    redis_url: str | None = None
-
+    redis_host: str = "127.0.0.1"
+    redis_password: str | None = None
+    redis_port: int = 6379
+    
     data_dir: str = "data"
     uploads_dir: str = "cache/uploads"
     transcripts_dir: str = "data/transcripts"
