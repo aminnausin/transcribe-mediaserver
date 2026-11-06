@@ -1,15 +1,11 @@
-
-
 import time
 import uuid
 
-from pathlib import Path
 from fastapi import APIRouter, File, HTTPException, UploadFile
+from pathlib import Path
+
 from app.services.whisper import ModelName, get_model
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
-from faster_whisper import WhisperModel
-
 from app.services.logger import logger
 
 router = APIRouter(prefix="/transcribe", tags=["transcription"])
@@ -41,12 +37,32 @@ def transcribe(
     subtitle_path = TRANSCRIPT_DIR / f"{job_id}.vtt"
 
     save_started = time.perf_counter()
-
+    
     with video_path.open("wb") as output:
         while chunk := file.file.read(1024 * 1024):
             output.write(chunk)
-
+            
     save_time = time.perf_counter() - save_started
+    
+    try:
+        result = transcribe_file(video_path, subtitle_path, model, request_started=request_started)
+        result['video_url'] = f"/media/{video_path.name}"
+        result['metrics']['save_time_seconds'] = round(save_time, 3)
+
+        return result
+    except Exception:
+        logger.exception("Transcription failed for %s", file.filename)
+        video_path.unlink(missing_ok=True)
+        subtitle_path.unlink(missing_ok=True)
+        raise HTTPException(500, "Transcription failed")
+    
+def transcribe_file(
+    video_path: Path,
+    subtitle_path: Path,
+    model: ModelName = ModelName.LARGE_V3,
+    lang: str = 'en',
+    request_started: float = time.perf_counter()
+):
 
     try:
         model_started = time.perf_counter()
@@ -59,11 +75,10 @@ def transcribe(
             str(video_path),
             beam_size=5,
             vad_filter=True,
-            condition_on_previous_text=False
+            condition_on_previous_text=False,
+            language=lang
         )
 
-        # transcribe() returns a lazy generator, so this includes
-        # the actual transcription work.
         segments = list(segments)
 
         transcription_time = time.perf_counter() - transcription_started
@@ -71,19 +86,16 @@ def transcribe(
         vtt_started = time.perf_counter()
         vtt = generate_vtt(segments)
         subtitle_path.write_text(vtt, encoding="utf-8")
-
         vtt_time = time.perf_counter() - vtt_started
-        total_time = time.perf_counter() - request_started
 
         logger.info(
             "Transcribed %s: %d segments in %.2fs",
-            file.filename,
+            video_path.name,
             len(segments),
             transcription_time,
         )
-
+        
         return {
-            "video_url": f"/media/{video_path.name}",
             "subtitle_url": f"/transcripts/{subtitle_path.name}",
             "language": info.language,
             "language_probability": info.language_probability,
@@ -91,24 +103,19 @@ def transcribe(
             "vtt": vtt,
             "metrics": {
                 "file_size_bytes": video_path.stat().st_size,
-                "save_time_seconds": round(save_time, 3),
                 "model_load_time_seconds": round(model_load_time, 3),
                 "model_loaded": model_loaded,
                 "transcription_time_seconds": round(transcription_time, 3),
                 "vtt_generation_time_seconds": round(vtt_time, 3),
-                "total_time_seconds": round(total_time, 3),
+                "total_time_seconds": round(
+                    time.perf_counter() - request_started, 3
+                ),
             },
         }
-
     except Exception:
-        logger.exception("Transcription failed for %s", file.filename)
-        video_path.unlink(missing_ok=True)
+        logger.exception("Transcription failed for %s", video_path)
         subtitle_path.unlink(missing_ok=True)
-        raise HTTPException(500, "Transcription failed")
-
-
-
-
+        raise
 
 def format_vtt_timestamp(seconds: float) -> str:
     milliseconds = round(seconds * 1000)
