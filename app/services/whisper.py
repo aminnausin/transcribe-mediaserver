@@ -1,6 +1,8 @@
 import os
 import gc
+import sys
 import threading
+import ctranslate2
 
 from faster_whisper import WhisperModel
 from pathlib import Path
@@ -8,14 +10,34 @@ from enum import Enum
 
 from app.services.logger import logger
 
-BASE_DIR = Path(__file__).resolve().parents[1]
-CUDA_DIR = BASE_DIR / "cuda"
+# Device Detection
+device="cpu"
+compute_type="int8"
 
-if not CUDA_DIR.is_dir():
-    raise RuntimeError(f"CUDA directory not found: {CUDA_DIR}")
+if ctranslate2.get_cuda_device_count() > 0:
+    device = "cuda"
+    compute_type = "float16"
+else:
+    device = "cpu"
+    compute_type = "int8"
+    
+logger.info(
+    "Whisper backend: device=%s, compute_type=%s",
+    device,
+    compute_type,
+)
 
-# os.add_dll_directory(str(CUDA_DIR))
-os.environ["PATH"] = str(CUDA_DIR) + os.pathsep + os.environ.get("PATH", "")
+
+# Windows-only CUDA DLLs
+if sys.platform == "win32":
+    BASE_DIR = Path(__file__).resolve().parents[1]
+    CUDA_DIR = BASE_DIR / "cuda"
+
+    if not CUDA_DIR.is_dir():
+        logger.warning("CUDA directory not found: %s", CUDA_DIR)
+    else:
+        os.environ["PATH"] = str(CUDA_DIR) + os.pathsep + os.environ.get("PATH", "")
+
 
 class ModelName(str, Enum):
     TINY = "tiny"
@@ -45,8 +67,8 @@ def get_model(model_name: ModelName) -> tuple[WhisperModel, bool]:
         logger.info("Loading model %s", model_key)
         models[model_key] = WhisperModel(
             model_key,
-            device="cuda",
-            compute_type="int8_float16",
+            device=device,
+            compute_type=compute_type,
         )
 
         return models[model_key], True
