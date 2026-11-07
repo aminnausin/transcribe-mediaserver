@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     default_model: ModelName = ModelName.LARGE_V3
     
     idle_timeout: int = 30
+    
+    mediaserver_api_key: str|None = None
+    download_username: str = ""
+    download_password: str = ""
 
 
 settings = Settings()
