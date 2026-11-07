@@ -1,8 +1,13 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.services.whisper import ModelName
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    whisper_device: Literal["auto", "cpu", "cuda"] = "auto"
+    whisper_compute_type: Literal["auto", "int8", "float16", "float32"] = "auto"
 
     app_name: str = "transcribe-mediaserver"
     environment: str = "development"
@@ -18,11 +23,12 @@ class Settings(BaseSettings):
 
     default_model: ModelName = ModelName.LARGE_V3
     
-    idle_timeout: int = 30
-    
     mediaserver_api_key: str|None = None
     download_username: str = ""
     download_password: str = ""
+    
+    idle_action: Literal["unload", "exit"] = "unload" 
+    idle_timeout: int = 30
 
 
 settings = Settings()

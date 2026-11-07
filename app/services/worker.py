@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 from redis import Redis
 
 from app.config import settings
-from app.services.activity import track_activity
+from app.services.activity import busy
 from app.services.transcriber import transcribe_file
 from app.services.whisper import ModelName
 from app.services.logger import logger
@@ -33,60 +33,60 @@ def queue_worker():
             if result is None:
                 continue
 
-            track_activity()
-            _, raw_payload = result
-            job_data = json.loads(raw_payload)
+            with busy():
+                _, raw_payload = result
+                job_data = json.loads(raw_payload)
 
-            job_id = job_data.get("job_id")
-            metadata_id = job_data.get("metadata_id")
-            task_id = job_data.get("task_id")
-            logger.info("Received job %s", job_id)
-            from urllib.parse import urlsplit
-            
-            parsed = urlsplit(job_data.get("download_url"))
-            app_url = parsed.scheme + "://" + parsed.netloc
-            
-
-            try:
-                result = process_job(job_data)
-
-                logger.info("Job %s completed with task id %s", job_id, task_id)
-
-                # TODO: POST result_payload to mediaserver
-                # authenticated result endpoint with api key
+                job_id = job_data.get("job_id")
+                metadata_id = job_data.get("metadata_id")
+                task_id = job_data.get("task_id")
+                logger.info("Received job %s", job_id)
+                from urllib.parse import urlsplit
                 
-                payload = {
-                    'task_id': task_id,
-                    'metadata_id': metadata_id,
-                    "vtt": result["vtt"],
-                    "language": result["language"],
-                    "language_probability": result["language_probability"],
-                    "segment_count": result["segment_count"],
-                }
+                parsed = urlsplit(job_data.get("download_url"))
+                app_url = parsed.scheme + "://" + parsed.netloc
                 
-                key = settings.mediaserver_api_key
 
-                response = httpx.put(
-                    f"{app_url}/api/internal/transcriptions/{metadata_id}/transcript",
-                    json=payload,
-                    headers={
-                        "Authorization": f"Bearer {key}",
-                        "Accept": "application/json",
-                    },
-                    timeout=30.0,
-                )
-                logger.error(
-                    "Laravel callback response: status=%s location=%s body=%s",
-                    response.status_code,
-                    response.headers.get("location"),
-                    response.text[:1000],
-                )
-                response.raise_for_status()
+                try:
+                    result = process_job(job_data)
 
-            except Exception as exc:
-                logger.exception("Job %s failed", job_id)
+                    logger.info("Job %s completed with task id %s", job_id, task_id)
 
-                # TODO: POST job_id and error to mediaserver
+                    # TODO: POST result_payload to mediaserver
+                    # authenticated result endpoint with api key
+                    
+                    payload = {
+                        'task_id': task_id,
+                        'metadata_id': metadata_id,
+                        "vtt": result["vtt"],
+                        "language": result["language"],
+                        "language_probability": result["language_probability"],
+                        "segment_count": result["segment_count"],
+                    }
+                    
+                    key = settings.mediaserver_api_key
+
+                    response = httpx.put(
+                        f"{app_url}/api/internal/transcriptions/{metadata_id}/transcript",
+                        json=payload,
+                        headers={
+                            "Authorization": f"Bearer {key}",
+                            "Accept": "application/json",
+                        },
+                        timeout=30.0,
+                    )
+                    logger.error(
+                        "Laravel callback response: status=%s location=%s body=%s",
+                        response.status_code,
+                        response.headers.get("location"),
+                        response.text[:1000],
+                    )
+                    response.raise_for_status()
+
+                except Exception as exc:
+                    logger.exception("Job %s failed", job_id)
+
+                    # TODO: POST job_id and error to mediaserver
 
         except Exception:
             logger.exception("Queue worker error")
