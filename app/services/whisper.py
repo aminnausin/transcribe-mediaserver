@@ -8,18 +8,28 @@ from faster_whisper import WhisperModel
 from pathlib import Path
 from enum import Enum
 
+from app.config import settings
 from app.services.logger import logger
 
 # Device Detection
-device="cpu"
-compute_type="int8"
+device = settings.whisper_device
+compute_type = settings.whisper_compute_type
 
-if ctranslate2.get_cuda_device_count() > 0:
-    device = "cuda"
-    compute_type = "float16"
-else:
-    device = "cpu"
-    compute_type = "int8"
+cuda_available = ctranslate2.get_cuda_device_count() > 0
+
+if device == "auto":
+    device = "cuda" if cuda_available else "cpu"
+
+if device == "cuda" and not cuda_available:
+    raise RuntimeError(
+        "WHISPER_DEVICE=cuda but no CUDA devices are available"
+    )
+
+if compute_type == "auto":
+    compute_type = "float16" if device == "cuda" else "int8"
+
+if device == "cpu" and compute_type == "float16":
+    raise ValueError("WHISPER_COMPUTE_TYPE=float16 is not supported on CPU")
     
 logger.info(
     "Whisper backend: device=%s, compute_type=%s",
@@ -50,9 +60,8 @@ class ModelName(str, Enum):
     TURBO = "turbo"
 
 
-# Cache loaded models so they aren't loaded for every request.
-# Guarded by a lock so two concurrent requests for the same
-# not-yet-cached model don't both trigger a load.
+# Cache loaded models so they aren't loaded for every request
+# Guarded by a lock so two concurrent requests for the same model don't both trigger
 models: dict[str, WhisperModel] = {}
 models_lock = threading.Lock()
 
