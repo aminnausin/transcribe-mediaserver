@@ -1,0 +1,19 @@
+services:
+  transcribe:
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
+    image: aminnausin/transcribe:test
+    container_name: transcribe
+    ports:
+      - "8000:80"
+    # environment:
+    # NVIDIA_VISIBLE_DEVICES: all
+    # NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    # gpus: all
+    env_file:
+      - .env
+    volumes:
+      - ./cache:/code/cache
+      - ./data:/code/data
+    restart: unless-stopped

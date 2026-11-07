@@ -2,9 +2,15 @@
   "scripts": {
     "dev": "uv run fastapi dev",
     "start": "uv run fastapi run",
-    "export": "uv export --format requirements-txt --no-dev --no-emit-project --output-file requirements.txt",
-    "docker:build": "powershell -File docker-build.ps1 -Tag test",
-    "docker:build-linux": "docker build . -t aminnausin/transcribe:test --build-arg GIT_COMMIT=$(git rev-parse --short HEAD) --build-arg GIT_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo unknown)",
-    "docker:run": "docker run --rm -p 8000:80 aminnausin/transcribe:test"
+    "export": "npm run export:cpu && npm run export:gpu",
+    "export:cpu": "uv export --format requirements-txt --no-dev --no-emit-project --output-file requirements-cpu.txt",
+    "export:gpu": "uv export --format requirements-txt --no-dev --no-emit-project --group gpu --output-file requirements-gpu.txt",
+    "docker:build": "powershell -File docker-build.ps1 -Variant all -Tag test",
+    "docker:build:cpu": "powershell -File docker-build.ps1 -Variant cpu -Tag test",
+    "docker:build:gpu": "powershell -File docker-build.ps1 -Variant gpu -Tag test",
+    "docker:build-linux": "docker build . -f Dockerfile.cpu -t aminnausin/transcribe:test --build-arg GIT_COMMIT=$(git rev-parse --short HEAD) --build-arg GIT_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo unknown)",
+    "docker:build-linux:gpu": "docker build . -f Dockerfile.gpu -t aminnausin/transcribe:test-gpu --build-arg GIT_COMMIT=$(git rev-parse --short HEAD) --build-arg GIT_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo unknown)",
+    "docker:run": "docker run --rm -p 8000:80 aminnausin/transcribe:test",
+    "docker:run:gpu": "docker run --rm --gpus all -p 8000:80 aminnausin/transcribe:test-gpu"
   }
 }

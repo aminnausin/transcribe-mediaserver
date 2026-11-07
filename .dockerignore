@@ -1,5 +1,12 @@
+**/__pycache__
+.git
+.github
 .vscode
-__pycache__
 .venv
 .env
+data
+cache
+docker
 package.json
+*.ps1
+app/cuda

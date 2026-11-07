@@ -1,0 +1,24 @@
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    HF_HOME=/models \
+    PATH="/venv/bin:$PATH"
+
+WORKDIR /code
+
+RUN python -m venv /venv
+
+COPY requirements-cpu.txt .
+RUN pip install --no-cache-dir -r requirements-cpu.txt
+
+COPY app ./app
+
+ARG GIT_COMMIT=unknown
+ARG GIT_TAG=unknown
+ENV GIT_COMMIT=$GIT_COMMIT GIT_TAG=$GIT_TAG
+LABEL org.opencontainers.image.revision=$GIT_COMMIT \
+      org.opencontainers.image.version=$GIT_TAG
+
+EXPOSE 80
+CMD ["fastapi", "run", "app/main.py", "--port", "80"]

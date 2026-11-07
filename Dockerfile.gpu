@@ -1,0 +1,43 @@
+FROM nvidia/cuda:12.9.2-cudnn-runtime-ubuntu24.04
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    HF_HOME=/models \
+    PATH="/venv/bin:$PATH"
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3.12 python3.12-venv \
+    && python3.12 -m venv /venv \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements-gpu.txt .
+RUN pip install --no-cache-dir -r requirements-gpu.txt
+
+COPY app ./app
+
+ARG GIT_COMMIT=unknown
+ARG GIT_TAG=unknown
+ENV GIT_COMMIT=$GIT_COMMIT GIT_TAG=$GIT_TAG
+LABEL org.opencontainers.image.revision=$GIT_COMMIT \
+      org.opencontainers.image.version=$GIT_TAG
+
+EXPOSE 80
+CMD ["fastapi", "run", "app/main.py", "--port", "80"]
+
+# RUN set -x \
+#     && apt-get update \
+#     && apt-get install -y --no-install-recommends ca-certificates curl bzip2 python3 python3-venv \
+#     && python3 -m venv /opt/venv \
+#     && pip install --no-cache-dir --upgrade pip \
+#     && pip install --no-cache-dir --uploaded-prior-to P7D \
+#          faster-whisper \
+#          fastapi \
+#          "uvicorn[standard]" \
+#          python-multipart \
+#          sherpa-onnx \
+#     && apt-get autoremove -y \
+#     && rm -rf /var/lib/apt/lists/* \
+#     && find /opt/venv -name '*.pyi' -delete \
+#     && { find /opt/venv -type d -name '__pycache__' -exec rm -rf {} + 2>/dev/null || true; } \
+#     && mkdir -p /var/lib/whisper
+

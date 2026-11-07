@@ -1,17 +1,28 @@
 param(
+    [ValidateSet("cpu", "gpu", "all")][string]$Variant = "all",
     [string]$Tag = "test",
     [switch]$Push
 )
 
+$image = "aminnausin/transcribe"
 $commit = git rev-parse --short HEAD
 $version = git describe --tags --abbrev=0 2>$null
-if (!$version) { $version = "unknown" }
+if (-not $version) { $version = "unknown" }
 
-Write-Output $commit
-Write-Output $version
+$variants = if ($Variant -eq "all") { "cpu", "gpu" } else { $Variant }
 
-docker build . -t "aminnausin/transcribe:$Tag" --build-arg GIT_COMMIT=$commit --build-arg GIT_TAG=$version
+Write-Output "Commit: $commit"
+Write-Output "Version: $version"
+Write-Output "Variants: [$variants]"
 
-if ($Push) {
-    # docker push "aminnausin/transcribe:$Tag"
+foreach ($v in $variants) {
+    $imageTag = if ($v -eq "gpu") { "$Tag-gpu" } else { $Tag }
+
+    docker build . -f "Dockerfile.$v" -t "${image}:$imageTag" --build-arg GIT_COMMIT=$commit --build-arg GIT_TAG=$version
+    if ($LASTEXITCODE -ne 0) { throw "Build failed: $v" }
+
+    if ($Push) {
+        docker push "${image}:$imageTag"
+        if ($LASTEXITCODE -ne 0) { throw "Push failed: $v" }
+    }
 }
