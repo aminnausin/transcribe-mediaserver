@@ -4,7 +4,8 @@ import uuid
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from pathlib import Path
 
-from app.services.whisper import ModelName, get_model
+from app.services.whisperModel import ModelName
+from app.services.whisper import get_model
 from fastapi.staticfiles import StaticFiles
 from app.services.logger import logger
 

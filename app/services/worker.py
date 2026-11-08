@@ -10,7 +10,7 @@ from redis import Redis
 from app.config import settings
 from app.services.activity import busy
 from app.services.transcriber import transcribe_file
-from app.services.whisper import ModelName
+from app.services.whisperModel import ModelName
 from app.services.logger import logger
 
 redis_client = Redis(host=settings.redis_host, port=settings.redis_port, password=settings.redis_password, db=0, decode_responses=True, protocol=2, socket_timeout=10, socket_connect_timeout=5)

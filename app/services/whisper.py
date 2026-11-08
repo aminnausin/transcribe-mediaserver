@@ -6,10 +6,10 @@ import ctranslate2
 
 from faster_whisper import WhisperModel
 from pathlib import Path
-from enum import Enum
 
 from app.config import settings
 from app.services.logger import logger
+from app.services.whisperModel import ModelName
 
 # Device Detection
 device = settings.whisper_device
@@ -47,18 +47,6 @@ if sys.platform == "win32":
         logger.warning("CUDA directory not found: %s", CUDA_DIR)
     else:
         os.environ["PATH"] = str(CUDA_DIR) + os.pathsep + os.environ.get("PATH", "")
-
-
-class ModelName(str, Enum):
-    TINY = "tiny"
-    BASE = "base"
-    SMALL = "small"
-    MEDIUM = "medium"
-    LARGE_V1 = "large-v1"
-    LARGE_V2 = "large-v2"
-    LARGE_V3 = "large-v3"
-    TURBO = "turbo"
-
 
 # Cache loaded models so they aren't loaded for every request
 # Guarded by a lock so two concurrent requests for the same model don't both trigger
