@@ -1,4 +1,6 @@
-FROM nvidia/cuda:12.9.2-cudnn-runtime-ubuntu24.04
+ARG CUDA_RUNTIME_VERSION=12.9.2-cudnn-runtime-ubuntu24.04
+
+FROM nvidia/cuda:${CUDA_RUNTIME_VERSION}
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -10,8 +12,8 @@ RUN apt-get update \
     && python3.12 -m venv /venv \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements-gpu.txt .
-RUN pip install --no-cache-dir -r requirements-gpu.txt
+COPY requirements-cpu.txt .
+RUN pip install --no-cache-dir -r requirements-cpu.txt
 
 COPY app ./app
 
