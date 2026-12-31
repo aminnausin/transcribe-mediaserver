@@ -1,7 +1,7 @@
 import json
 import time
 import uuid
-import httpx
+import httpx2 as httpx
 
 from pathlib import Path
 from urllib.parse import urlparse
