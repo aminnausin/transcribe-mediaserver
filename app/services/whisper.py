@@ -4,12 +4,15 @@ import sys
 import threading
 import ctranslate2
 
+from fastapi import APIRouter
 from faster_whisper import WhisperModel
 from pathlib import Path
 
 from app.config import settings
 from app.services.logger import logger
 from app.services.whisperModel import ModelName
+
+router = APIRouter(prefix="/whisper", tags=["whisper"])
 
 # Device Detection
 device = settings.whisper_device
@@ -32,7 +35,7 @@ if device == "cpu" and compute_type == "float16":
     raise ValueError("WHISPER_COMPUTE_TYPE=float16 is not supported on CPU")
     
 logger.info(
-    "Whisper backend: device=%s, compute_type=%s",
+    "\n\nWhisper backend: device=%s, compute_type=%s\n",
     device,
     compute_type,
 )
@@ -76,3 +79,12 @@ def unload_models():
         models.clear()
 
     gc.collect()
+    
+    
+@router.get("/status")
+def status():
+    return {
+        'device': device,
+        'compute_type': compute_type,
+        'loaded_models': list(models.keys())
+    }

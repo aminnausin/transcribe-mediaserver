@@ -9,6 +9,7 @@ from app.api.routes import router
 from app.services.activity import idle_watcher, busy
 from app.services.whisper import unload_models
 from app.services.transcriber import router as transcriber_router
+from app.services.whisper import router as whisper_router
 
 from contextlib import asynccontextmanager
 from threading import Thread
@@ -34,6 +35,7 @@ async def activity_tracking_middleware(request: Request, call_next):
         return await call_next(request)
     with busy():
         return await call_next(request)
-
+    
 app.include_router(router)
 app.include_router(transcriber_router)
+app.include_router(whisper_router)
