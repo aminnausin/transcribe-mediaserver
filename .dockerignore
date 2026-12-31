@@ -9,4 +9,4 @@ cache
 docker
 package.json
 *.ps1
-app/cuda
+/app/cuda/
