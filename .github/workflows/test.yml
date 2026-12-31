@@ -1,0 +1,32 @@
+name: Test
+
+on:
+  pull_request:
+    branches:
+    - 'main'
+  workflow_call:
+
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: astral-sh/setup-uv@v10.4.2
+      with:
+        python-version: "3.12"
+        enable-cache: true
+    - run: uv sync --locked
+    - run: uv run pytest
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - run: docker build -f Dockerfile.cpu -t smoke .
+    - run: |
+        docker run -d --name smoke -p 8000:80 smoke
+        curl --fail --retry 20 --retry-delay 2 --retry-all-errors http://localhost:8000/health || { docker logs smoke; exit 1; }
