@@ -18,7 +18,11 @@ on:
     - '.gitignore'
     - 'LICENSE'
   workflow_dispatch:
-
+    inputs:
+      tag:
+        description: 'Existing tag to rebuild (e.g. v0.1.0) - leave blank for normal release check'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -46,7 +50,7 @@ jobs:
     name: Build Docker Images
     needs: release-please
     runs-on: ${{ matrix.runner }}
-    if: needs.release-please.outputs.created == 'true'
+    if: needs.release-please.outputs.created == 'true' || inputs.tag != ''
     strategy:
       matrix:
         include:
@@ -56,6 +60,8 @@ jobs:
 
     steps:
     - uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.tag || github.sha }}
     - uses: docker/setup-buildx-action@v4
 
     - name: Login to GHCR
@@ -79,8 +85,8 @@ jobs:
         file: Dockerfile.${{ matrix.variant }}
         outputs: type=image,"name=${{ env.GHCR_IMAGE }},${{ env.HUB_IMAGE }}",push-by-digest=true,name-canonical=true,push=true
         build-args: |
-          GIT_COMMIT=${{ needs.release-please.outputs.sha }}
-          GIT_TAG=${{ needs.release-please.outputs.tag }}
+          GIT_COMMIT=${{ needs.release-please.outputs.sha || github.sha }}
+          GIT_TAG=${{ inputs.tag || needs.release-please.outputs.tag }}
         cache-from: type=gha,scope=${{ matrix.variant }}-${{ matrix.arch }}
         cache-to: type=gha,mode=max,scope=${{ matrix.variant }}-${{ matrix.arch }}
         labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
@@ -136,9 +142,9 @@ jobs:
           latest=false
           suffix=${{ matrix.suffix }},onlatest=true
         tags: |
-          type=semver,pattern={{version}},value=${{ needs.release-please.outputs.tag }}
-          type=semver,pattern={{major}}.{{minor}},value=${{ needs.release-please.outputs.tag }}
-          type=raw,value=latest
+          type=semver,pattern={{version}},value=${{ inputs.tag || needs.release-please.outputs.tag }}
+          type=semver,pattern={{major}}.{{minor}},value=${{ inputs.tag || needs.release-please.outputs.tag }}
+          type=raw,value=latest,enable=${{ inputs.tag == '' }}
 
     - name: Create and push manifests
       working-directory: digests
