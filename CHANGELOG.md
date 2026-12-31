@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/aminnausin/transcribe-mediaserver/compare/v0.2.0...v0.2.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **ci:** support manual tag rebuilds and guard latest tag ([e52c112](https://github.com/aminnausin/transcribe-mediaserver/commit/e52c1125c3ebb724d3647ef00cf93ded20c458ee))
+* publish initial docker images ([33869fb](https://github.com/aminnausin/transcribe-mediaserver/commit/33869fb2589e173ab926a4527d87553888156626))
+
 ## [0.2.0](https://github.com/aminnausin/transcribe-mediaserver/compare/v0.1.0...v0.2.0) (2026-12-31)
 
 
