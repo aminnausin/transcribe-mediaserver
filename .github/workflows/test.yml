@@ -5,7 +5,10 @@ on:
     branches:
     - 'main'
   workflow_call:
-
+    inputs:
+      run-smoke:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -23,10 +26,19 @@ jobs:
     - run: uv run pytest
 
   docker-smoke:
+    if: github.event_name == 'pull_request' || inputs.run-smoke
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-    - run: docker build -f Dockerfile.cpu -t smoke .
+    - uses: docker/setup-buildx-action@v4
+    - uses: docker/build-push-action@v6
+      with:
+        context: .
+        file: Dockerfile.cpu
+        load: true # lets `docker run` use the image
+        tags: smoke:latest
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
     - run: |
-        docker run -d --name smoke -p 8000:80 smoke
+        docker run -d --name smoke -p 8000:80 smoke:latest
         curl --fail --retry 20 --retry-delay 2 --retry-all-errors http://localhost:8000/health || { docker logs smoke; exit 1; }

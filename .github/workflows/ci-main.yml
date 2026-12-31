@@ -25,6 +25,8 @@ permissions:
 jobs:
   test:
     uses: ./.github/workflows/test.yml
+    with:
+      run-smoke: false
 
   release-please:
     needs: test
