@@ -9,11 +9,9 @@ env:
   HUB_IMAGE: aminnausin/transcribe
 
 on:
-  pull_request:
+  push:
     branches:
-    - 'main'
-    types:
-    - closed
+    - main
   workflow_dispatch:
 
 
