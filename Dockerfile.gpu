@@ -12,8 +12,8 @@ RUN apt-get update \
     && python3.12 -m venv /venv \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements-cpu.txt .
-RUN pip install --no-cache-dir -r requirements-cpu.txt
+COPY requirements-gpu.txt .
+RUN pip install --no-cache-dir -r requirements-gpu.txt
 
 COPY app ./app
 
