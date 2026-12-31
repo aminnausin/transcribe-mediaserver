@@ -9,11 +9,14 @@ env:
   HUB_IMAGE: aminnausin/transcribe
 
 on:
-  pull_request:
+  push:
     branches:
-    - 'main'
-    types:
-    - closed
+    - main
+    paths-ignore:
+    - '**.md'
+    - 'docs/**'
+    - '.gitignore'
+    - 'LICENSE'
   workflow_dispatch:
 
 
@@ -25,6 +28,8 @@ permissions:
 jobs:
   test:
     uses: ./.github/workflows/test.yml
+    with:
+      run-smoke: false
 
   release-please:
     needs: test
