@@ -2,6 +2,7 @@
   "scripts": {
     "dev": "uv run fastapi dev",
     "start": "uv run fastapi run",
+    "test": "uv run pytest",
     "export": "npm run export:cpu && npm run export:gpu",
     "export:cpu": "uv export --format requirements-txt --no-dev --no-emit-project --output-file requirements-cpu.txt",
     "export:gpu": "uv export --format requirements-txt --no-dev --no-emit-project --group gpu --output-file requirements-gpu.txt",
