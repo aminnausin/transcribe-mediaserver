@@ -62,8 +62,10 @@ def transcribe_file(
     subtitle_path: Path,
     model: ModelName = ModelName.LARGE_V3,
     lang: str = 'en',
-    request_started: float = time.perf_counter()
+    request_started: float | None = None
 ):
+    if request_started is None:
+        request_started = time.perf_counter()
 
     try:
         model_started = time.perf_counter()
