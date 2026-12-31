@@ -1,4 +1,4 @@
-ARG CUDA_RUNTIME_VERSION=12.9.2-cudnn-runtime-ubuntu24.04
+ARG CUDA_RUNTIME_VERSION=12.6.3-cudnn-runtime-ubuntu24.04
 
 FROM nvidia/cuda:${CUDA_RUNTIME_VERSION}
 

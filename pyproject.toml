@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 authors = [
-    { name = "aminnausin", email = "aminnausin@outlook.com" }
+    { name = "aminnausin" }
 ]
 requires-python = ">=3.12"
 dependencies = [
@@ -19,8 +19,8 @@ dependencies = [
 
 [dependency-groups]
 gpu = [
-    "nvidia-cublas-cu12>=12.9.2.10",
-    "nvidia-cudnn-cu12==9.*",
+    "nvidia-cublas-cu12>=12.6,<12.7",
+    "nvidia-cudnn-cu12>=9.5,<10",
 ]
 
 [tool.uv]
