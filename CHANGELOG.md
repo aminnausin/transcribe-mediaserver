@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/aminnausin/transcribe-mediaserver/compare/v0.2.1...v0.2.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **docker:** add healthcheck to CPU and GPU images ([87a2744](https://github.com/aminnausin/transcribe-mediaserver/commit/87a2744354e036ade5426db9aa1a1c5f3a4ed35f))
+
 ## [0.2.1](https://github.com/aminnausin/transcribe-mediaserver/compare/v0.2.0...v0.2.1) (2026-12-31)
 
 
