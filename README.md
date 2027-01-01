@@ -12,6 +12,12 @@
 
 A self-hosted speech-to-text service that generates WebVTT subtitles for video, built for [MediaServer](https://github.com/aminnausin/mediaServer) with FastAPI and [faster-whisper](https://github.com/SYSTRAN/faster-whisper). It ships as CPU and GPU Docker images and deploys separately from the main app.
 
+<p>
+  <img src="docs/screenshot-form.png" alt="Upload form and transcription metrics" width="49%" align="top">
+  <img src="image-6.png" alt="Video playing with generated subtitles" width="49%" align="top">
+</p>
+<p><sub>Clip: <i>Sprite Fright</i> © Blender Studio, CC BY 4.0</sub></p>
+
 ## Highlights
 
 - **Efficient model handling:** models load on first use, are cached behind a lock, and unload after an idle period to free system and video memory. In-flight requests block unloading.
@@ -68,14 +74,9 @@ services:
     restart: unless-stopped
 ```
 
-```bash
-docker compose up -d
-curl http://localhost:8000/health
-```
+GPU images are `amd64` only. CPU images support `amd64` and `arm64`.
 
 A basic web UI is served at `http://localhost:8000`.
-
-GPU images are `amd64` only. CPU images support `amd64` and `arm64`.
 
 ## API
 
