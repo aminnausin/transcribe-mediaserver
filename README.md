@@ -14,7 +14,7 @@ A self-hosted speech-to-text service that generates WebVTT subtitles for video, 
 
 <p>
   <img src="docs/screenshot-form.png" alt="Upload form and transcription metrics" width="49%" align="top">
-  <img src="image-6.png" alt="Video playing with generated subtitles" width="49%" align="top">
+  <img src="docs/screenshot-result.png" alt="Video playing with generated subtitles" width="49%" align="top">
 </p>
 <p><sub>Clip: <i>Sprite Fright</i> © Blender Studio, CC BY 4.0</sub></p>
 
@@ -61,22 +61,14 @@ services:
 
 For CPU only, use `aminnausin/transcribe:latest` and remove `gpus` and `environment`.
 
-```yaml
-services:
-  transcribe:
-    image: aminnausin/transcribe:latest
-    container_name: transcribe
-    ports:
-      - "8000:80"
-    volumes:
-      - ./cache:/code/cache
-      - ./data:/code/data
-    restart: unless-stopped
+```bash
+docker compose up -d
+curl http://localhost:8000/health
 ```
 
-GPU images are `amd64` only. CPU images support `amd64` and `arm64`.
-
 A basic web UI is served at `http://localhost:8000`.
+
+GPU images are `amd64` only. CPU images support `amd64` and `arm64`.
 
 ## API
 
@@ -93,7 +85,7 @@ curl -F "file=@video.mp4" "http://localhost:8000/transcribe/?model=turbo"
 
 The response includes the subtitles in `vtt`, plus language and timing details.
 
-Models: `tiny`, `base`, `small`, `medium`, `large-v1`, `large-v2`, `large-v3` (default), `turbo`. Transcription language is currently fixed to English. Whisper has a tendency to approximate translations from other languages to english.
+Models: `tiny`, `base`, `small`, `medium`, `large-v1`, `large-v2`, `large-v3` (default), `turbo`. Transcription language is fixed to English, so speech in other languages may come out as a rough English translation.
 
 > [!WARNING]
 > The HTTP API has no authentication. Don't expose it to the public internet. Files uploaded through it are also kept in `cache/uploads` after a successful transcription.
@@ -103,6 +95,9 @@ Models: `tiny`, `base`, `small`, `medium`, `large-v1`, `large-v2`, `large-v3` (d
 The HTTP API is the recommended way to run the service. This secondary worker reads queued jobs from MediaServer's Redis queue and sends the subtitles back by callback. It is off by default and starts only when `MEDIASERVER_API_KEY` is set, which also requires the `REDIS_*` and `DOWNLOAD_*` settings below. Failed jobs are logged but not reported back. The config must point to the same Redis server that MediaServer is using.
 
 ### MediaServer Config
+
+> [!NOTE]
+> Only needed for the optional queue worker.
 
 MediaServer must have `TRANSCRIPTION_SERVICE_MODE` set to `redis` and `TRANSCRIPTION_SERVICE_KEY` set to the same value as `MEDIASERVER_API_KEY` to use Redis to process transcripts. (this is NOT recommended)
 
@@ -121,6 +116,8 @@ MediaServer must have `TRANSCRIPTION_SERVICE_MODE` set to `redis` and `TRANSCRIP
 | `REDIS_PASSWORD` | unset | Omit if Redis has no password |
 | `DOWNLOAD_USERNAME` | empty | Basic auth user for video downloads |
 | `DOWNLOAD_PASSWORD` | empty | Basic auth password for video downloads |
+
+Set `TRANSCRIBE_SERVICE_URL` in MediaServer to this service's endpoint, such as `http://<host>:8000/transcribe/`. It is `http://127.0.0.1:8000/transcribe/` by default.
 
 ## Development
 
